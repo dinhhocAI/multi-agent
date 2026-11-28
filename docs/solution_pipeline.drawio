@@ -1,0 +1,85 @@
+<mxfile host="app.diagrams.net" agent="MAS-LLM-FNB">
+  <diagram id="solution-pipeline" name="Solution Pipeline">
+    <mxGraphModel dx="1231" dy="639" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="880" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontColor=#3B1F1E;fontFamily=Helvetica;" value="&lt;b&gt;SOLUTION PIPELINE — TRỢ LÝ ẢO ĐA TÁC TỬ (MULTI-AGENT) CHO HỘ KINH DOANH CÀ PHÊ&lt;/b&gt;" vertex="1">
+          <mxGeometry height="40" width="900" x="150" y="18" as="geometry" />
+        </mxCell>
+        <mxCell id="n_user" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F8EFE6;strokeColor=#7A3E2E;strokeWidth=2;fontSize=13;fontColor=#2E1A16;fontFamily=Helvetica;" value="&lt;b&gt;1. Khách hàng&lt;/b&gt;&lt;br/&gt;Chatbot đặt món song ngữ Việt – Anh" vertex="1">
+          <mxGeometry height="64" width="340" x="430" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="n_cache" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#C98A1A;strokeWidth=2;fontSize=12;fontColor=#3E2723;fontFamily=Helvetica;" value="&lt;b&gt;2. Semantic Cache&lt;/b&gt;&lt;br/&gt;Kiểm tra câu hỏi trùng nghĩa" vertex="1">
+          <mxGeometry height="66" width="320" x="440" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n_fast" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#E8F5E9;strokeColor=#2E7D32;strokeWidth=2;fontSize=12;fontColor=#1B5E20;fontFamily=Helvetica;" value="&lt;b&gt;Trả lời tức thì&lt;/b&gt;&lt;br/&gt;Cache Hit (Không gọi LLM)" vertex="1">
+          <mxGeometry height="66" width="250" x="860" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n_router" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#E3F2FD;strokeColor=#1565C0;strokeWidth=2;fontSize=13;fontColor=#0D47A1;fontFamily=Helvetica;" value="&lt;b&gt;3. Local Router (Qwen2.5-1.5B Fine-tuned)&lt;/b&gt;&lt;br/&gt;Phân loại &amp;amp; tách câu đa ý định&lt;br/&gt;(Kèm Bộ nhớ hội thoại &amp;amp; Giỏ hàng phiên)" vertex="1">
+          <mxGeometry height="76" width="480" x="360" y="295" as="geometry" />
+        </mxCell>
+        <mxCell id="n_order" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FCE4EC;strokeColor=#AD1457;strokeWidth=2;fontSize=12;fontColor=#4A148C;fontFamily=Helvetica;" value="&lt;b&gt;Order Agent&lt;/b&gt;&lt;br/&gt;Đặt món, tính tiền xác định,&lt;br/&gt;gợi ý Combo &amp;amp; tạo mã VietQR" vertex="1">
+          <mxGeometry height="100" width="240" x="60" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="n_consult" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EDE7F6;strokeColor=#5E35B1;strokeWidth=2;fontSize=12;fontColor=#311B92;fontFamily=Helvetica;" value="&lt;b&gt;Consultant Agent&lt;/b&gt;&lt;br/&gt;Tư vấn thực đơn đa ràng buộc&lt;br/&gt;(vị, sức khỏe, dị ứng, ngân sách)" vertex="1">
+          <mxGeometry height="100" width="240" x="340" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="n_faq" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#E0F2F1;strokeColor=#00695C;strokeWidth=2;fontSize=12;fontColor=#004D40;fontFamily=Helvetica;" value="&lt;b&gt;FAQ Agent&lt;/b&gt;&lt;br/&gt;Giải đáp tiện ích &amp;amp;&lt;br/&gt;chính sách cửa hàng" vertex="1">
+          <mxGeometry height="100" width="240" x="620" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="n_chat" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3E5F5;strokeColor=#6A1B9A;strokeWidth=2;fontSize=12;fontColor=#4A148C;fontFamily=Helvetica;" value="&lt;b&gt;Chitchat Agent&lt;/b&gt;&lt;br/&gt;Giao tiếp tự nhiên&lt;br/&gt;song ngữ Việt – Anh" vertex="1">
+          <mxGeometry height="100" width="240" x="900" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="n_pos" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FFF3E0;strokeColor=#E65100;strokeWidth=2;fontSize=12;fontColor=#BF360C;fontFamily=Helvetica;" value="&lt;b&gt;Vận hành Cửa hàng (POS)&lt;/b&gt;&lt;br/&gt;VietQR (SePay) ⇄ Quầy KDS&lt;br/&gt;→ Báo cáo Doanh thu theo ngày" vertex="1">
+          <mxGeometry height="104" width="240" x="60" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="n_rag" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#E8F5E9;strokeColor=#2E7D32;strokeWidth=2;fontSize=12;fontColor=#1B5E20;fontFamily=Helvetica;" value="&lt;b&gt;Tầng Tri thức (Graph RAG)&lt;/b&gt;&lt;br/&gt;Thực đơn chuẩn hóa + Đồ thị tri thức (Knowledge Graph)&lt;br/&gt;+ Tìm kiếm lai &amp;amp; Embedding Cache cục bộ (SQLite)" vertex="1">
+          <mxGeometry height="104" width="520" x="340" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="n_out" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#3B1F1E;strokeColor=#3B1F1E;strokeWidth=2;fontSize=13;fontColor=#FFFFFF;fontFamily=Helvetica;" value="&lt;b&gt;4. Hợp nhất phản hồi thời gian thực (SSE Stream) &amp;amp; Đồng bộ trạng thái 2 chiều về Khách hàng&lt;/b&gt;" vertex="1">
+          <mxGeometry height="68" width="840" x="180" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="e_user_cache" edge="1" parent="1" source="n_user" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#5D4037;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_cache">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cache_fast" edge="1" parent="1" source="n_cache" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#2E7D32;fontSize=11;fontColor=#2E7D32;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n_fast" value="Trùng nghĩa">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cache_router" edge="1" parent="1" source="n_cache" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#1565C0;fontSize=11;fontColor=#1565C0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_router" value="Câu hỏi mới">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_order" edge="1" parent="1" source="n_router" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#AD1457;fontSize=11;fontColor=#AD1457;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_order" value="order">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_consult" edge="1" parent="1" source="n_router" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#5E35B1;fontSize=11;fontColor=#5E35B1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_consult" value="consultant">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_faq" edge="1" parent="1" source="n_router" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#00695C;fontSize=11;fontColor=#00695C;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_faq" value="faq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_chat" edge="1" parent="1" source="n_router" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#6A1B9A;fontSize=11;fontColor=#6A1B9A;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_chat" value="ignore">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_order_pos" edge="1" parent="1" source="n_order" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#E65100;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_pos">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_consult_rag" edge="1" parent="1" source="n_consult" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#2E7D32;exitX=0.5;exitY=1;entryX=0.23;entryY=0;" target="n_rag">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_faq_rag" edge="1" parent="1" source="n_faq" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#2E7D32;exitX=0.5;exitY=1;entryX=0.77;entryY=0;" target="n_rag">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pos_out" edge="1" parent="1" source="n_pos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#3B1F1E;exitX=0.5;exitY=1;entryX=0.1;entryY=0;" target="n_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_rag_out" edge="1" parent="1" source="n_rag" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#3B1F1E;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="n_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_chat_out" edge="1" parent="1" source="n_chat" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.8;strokeColor=#3B1F1E;exitX=0.5;exitY=1;entryX=0.9;entryY=0;" target="n_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

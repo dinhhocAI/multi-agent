@@ -1,0 +1,26 @@
+# Core Web & API Gateway
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+httpx>=0.27.0
+pydantic>=2.10.0
+
+# User Interface & Audio
+gradio>=5.0.0
+edge-tts>=7.0.0
+
+# Data & Caching
+diskcache>=5.6.0
+numpy>=1.26.0
+pandas>=2.2.0
+tabulate>=0.9.0
+python-docx>=1.1.0
+pypdf>=4.0.0
+
+# Environment & Logging
+python-dotenv>=1.0.0
+rich>=13.0.0
+colorama>=0.4.6
+
+# Optional Graph & Local Inference
+neo4j>=5.18.0
+
