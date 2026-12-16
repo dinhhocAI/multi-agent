@@ -15,6 +15,9 @@ LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 current_turn_logs: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar(
     "current_turn_logs", default=None
 )
+current_turn_intents: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar(
+    "current_turn_intents", default=()
+)
 
 
 class TurnLogCaptureHandler(logging.Handler):

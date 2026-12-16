@@ -135,8 +135,16 @@ class OrderExtractionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Phin Sữa Đá", response)
         self.assertIn("Bánh mì que Patê", response)
         self.assertIn("Combo Hứng Khởi", response)
+        self.assertNotIn("Bạn muốn dùng thêm món gì nữa không, hay muốn thanh toán luôn", response)
         self.assertIn("Bạc Xỉu ngọt hơn Phin Sữa Đá.", response)
         self.assertEqual(fake_consultant.received_query, "bạc xỉu với phin sữa đá ly nào ngọt hơn zậy?")
+
+    def test_consultant_prompt_enforces_faq_and_order_boundaries(self) -> None:
+        from mas_fnb.agents.prompts import CONSULTANT_SYSTEM_PROMPT
+
+        self.assertIn("STRICT MULTI-AGENT BOUNDARY", CONSULTANT_SYSTEM_PROMPT)
+        self.assertIn("FAQAgent", CONSULTANT_SYSTEM_PROMPT)
+        self.assertIn("OrderAgent", CONSULTANT_SYSTEM_PROMPT)
 
 
 class OrderServiceTests(unittest.TestCase):

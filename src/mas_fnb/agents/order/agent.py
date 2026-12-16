@@ -7,7 +7,6 @@ logger = logging.getLogger(__name__)
 
 from mas_fnb.config import MENU_CSV
 from mas_fnb.agents.order.schema import (
-    OrderNormalizationError,
     OrderNormalizer,
     OrderRequest,
     RawOrderRequest,
@@ -15,6 +14,7 @@ from mas_fnb.agents.order.schema import (
 from mas_fnb.agents.order.service import OrderResult, OrderService, OrderValidationError
 from mas_fnb.agents.base import BaseSubAgent
 from mas_fnb.orchestrator.request_queue import RequestQueue
+from mas_fnb.orchestrator.turn_logger import current_turn_intents
 from mas_fnb.memory.session_store import SessionState
 from mas_fnb.agents.prompts import ORDER_EXTRACTION_SYSTEM_PROMPT, ORDER_SYSTEM_PROMPT
 from mas_fnb.retrieval.menu_repository import MenuRepository
@@ -104,9 +104,15 @@ class OrderAgent(BaseSubAgent):
         request: OrderRequest,
         session: SessionState,
         query: str = "",
+        include_follow_up: bool = True,
     ) -> OrderResult:
         """Apply an already extracted order without asking the LLM to do math."""
-        return self.order_service.apply(request, session, query=query)
+        return self.order_service.apply(
+            request,
+            session,
+            query=query,
+            include_follow_up=include_follow_up,
+        )
 
     async def execute(
         self,
@@ -118,6 +124,10 @@ class OrderAgent(BaseSubAgent):
             request = await self.extract_order_request(query, session=session, context=context)
             has_consult = bool(request.needs_consultation or request.consultation_question)
             consult_query = request.consultation_question or query
+            turn_intents = current_turn_intents.get()
+            peer_consultant = "consultant" in turn_intents
+            has_trailing_agents = bool(turn_intents and turn_intents[-1] != "order")
+            runs_internal_consultant = has_consult and not peer_consultant
 
             def _resolve_consultant():
                 if self.consultant is not None:
@@ -125,7 +135,7 @@ class OrderAgent(BaseSubAgent):
                 from mas_fnb.agents.consultant import ConsultantAgent
                 return ConsultantAgent(request_queue=self.request_queue)
 
-            if has_consult and not request.items and not request.payment_method:
+            if runs_internal_consultant and not request.items and not request.payment_method:
                 consultant = _resolve_consultant()
                 logger.info("OrderAgent handing off budget/consultation query=%r to ConsultantAgent", consult_query)
                 async for token in consultant.execute(consult_query, session, context):
@@ -133,12 +143,17 @@ class OrderAgent(BaseSubAgent):
                 return
 
             await self.emit_event("tool_start", "order_service")
-            result = self.apply_order_request(request, session, query=query)
+            result = self.apply_order_request(
+                request,
+                session,
+                query=query,
+                include_follow_up=not runs_internal_consultant and not has_trailing_agents,
+            )
             await self.emit_event("tool_end", "order_service")
             logger.info("OrderAgent.execute success message=%r total=%d", result.message, result.total_vnd)
             yield result.message
 
-            if has_consult:
+            if runs_internal_consultant:
                 consultant = _resolve_consultant()
                 logger.info("OrderAgent appending ConsultantAgent answer for compound query=%r", consult_query)
                 yield "\n\n"

@@ -57,10 +57,6 @@ class OrderRequest(BaseModel):
     payment_method: str = ""
 
 
-class OrderNormalizationError(ValueError):
-    """Raised when extracted language cannot map to a supported domain value."""
-
-
 class OrderNormalizer:
     ACTION_ALIASES = {
         "add": OrderAction.ADD,

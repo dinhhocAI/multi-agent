@@ -5,7 +5,7 @@ from typing import Protocol
 
 from mas_fnb.router.router_agent import RouterAgent
 from mas_fnb.orchestrator.request_queue import RequestQueue
-from mas_fnb.orchestrator.turn_logger import TurnLogger, current_turn_logs
+from mas_fnb.orchestrator.turn_logger import TurnLogger, current_turn_intents, current_turn_logs
 from mas_fnb.memory.session_store import SessionState, SessionStore, SessionSummarizer
 from mas_fnb.agents import ChitchatAgent, ConsultantAgent, FAQAgent, OrderAgent
 from mas_fnb.retrieval.graph_rag_retriever import GraphRagRetriever
@@ -96,6 +96,26 @@ class AgentOrchestrator:
             for intent, texts in intents.items()
             if intent in self.agents
         ]
+
+    @staticmethod
+    def _agent_context(
+        conversation_context: str,
+        plan: list[tuple[str, str]],
+        intent: str,
+        sub_query: str,
+    ) -> str:
+        """Scope multi-intent turns so each parallel agent answers only its own sub-query."""
+        if len(plan) <= 1:
+            return conversation_context
+        peers = ", ".join(other for other, _ in plan if other != intent)
+        coordination_note = (
+            "PARALLEL MULTI-AGENT TURN COORDINATION:\n"
+            f"- The customer's latest message has multiple requests handled in parallel (peer agents: {peers}).\n"
+            f"- Your ONLY responsibility in this turn is: {sub_query!r}.\n"
+            "- Use Conversation History only to resolve references (such as pairing an item just mentioned), "
+            "and SILENTLY IGNORE requests handled by peer agents — do NOT answer, guess, or add disclaimers for them."
+        )
+        return f"{conversation_context}\n\n{coordination_note}" if conversation_context else coordination_note
 
     async def _run_agent(
         self,
@@ -188,12 +208,22 @@ class AgentOrchestrator:
         logger.debug("context.built session_id=%s chars=%d", session_id, len(conversation_context))
 
         queues: list[asyncio.Queue[dict[str, str]]] = [asyncio.Queue() for _ in plan]
-        tasks = [
-            asyncio.create_task(
-                self._run_agent(self.agents[intent], sub_query, session, conversation_context, queue)
-            )
-            for (intent, sub_query), queue in zip(plan, queues)
-        ]
+        intents_token = current_turn_intents.set(tuple(intent for intent, _ in plan))
+        try:
+            tasks = [
+                asyncio.create_task(
+                    self._run_agent(
+                        self.agents[intent],
+                        sub_query,
+                        session,
+                        self._agent_context(conversation_context, plan, intent, sub_query),
+                        queue,
+                    )
+                )
+                for (intent, sub_query), queue in zip(plan, queues)
+            ]
+        finally:
+            current_turn_intents.reset(intents_token)
         logger.info(
             "EVENT dispatch session_id=%s agents=%s",
             session_id,

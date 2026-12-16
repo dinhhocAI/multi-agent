@@ -253,6 +253,99 @@ class AgentOrchestratorTests(unittest.TestCase):
             ],
         )
 
+    def test_multi_intent_scopes_each_agent_context_without_affecting_single_intent(self):
+        single_agent = NamedAgent("ConsultantAgent")
+        asyncio.run(
+            self.collect(
+                AgentOrchestrator(
+                    router=FakeRouter("consultant"),
+                    agents={"consultant": single_agent},
+                ).stream("Tư vấn bánh ngọt", "session-single")
+            )
+        )
+        self.assertNotIn("PARALLEL MULTI-AGENT TURN COORDINATION", single_agent.received_context)
+
+        order_agent = NamedAgent("OrderAgent")
+        consult_agent = NamedAgent("ConsultantAgent")
+        faq_agent = NamedAgent("FAQAgent")
+        multi_payload = {
+            "actions": ["order", "consultant", "faq"],
+            "segments": [
+                {"intent": "order", "text": "Cho mình 1 Phin Sữa Đá size vừa"},
+                {"intent": "consultant", "text": "tư vấn thêm món bánh ăn kèm"},
+                {"intent": "faq", "text": "cho xin pass wifi"},
+            ],
+        }
+        asyncio.run(
+            self.collect(
+                AgentOrchestrator(
+                    router=FakeRouter(multi_payload),
+                    agents={"order": order_agent, "consultant": consult_agent, "faq": faq_agent},
+                ).stream(
+                    "Cho mình 1 Phin Sữa Đá size vừa, tư vấn thêm món bánh ăn kèm và cho xin pass wifi",
+                    "session-multi",
+                )
+            )
+        )
+        self.assertIn("PARALLEL MULTI-AGENT TURN COORDINATION", consult_agent.received_context)
+        self.assertIn("order, faq", consult_agent.received_context)
+        self.assertIn("tư vấn thêm món bánh ăn kèm", consult_agent.received_context)
+        self.assertIn("PARALLEL MULTI-AGENT TURN COORDINATION", faq_agent.received_context)
+        self.assertIn("order, consultant", faq_agent.received_context)
+
+    def test_multi_intent_order_skips_mid_turn_followup_and_duplicate_consultant(self):
+        from mas_fnb.agents.order.agent import OrderAgent
+
+        class StubOrderAgent(OrderAgent):
+            async def extract_order_request(self, query, session=None, context=""):
+                from mas_fnb.agents.order.schema import OrderRequest
+
+                return OrderRequest.model_validate(
+                    {
+                        "action": "add",
+                        "needs_consultation": True,
+                        "consultation_question": "tư vấn thêm món bánh ăn kèm",
+                        "items": [{"item_name": "Phin Sữa Đá", "size": "M", "quantity": 1}],
+                    }
+                )
+
+        class StubConsultant(FakeAgent):
+            name = "ConsultantAgent"
+
+            def __init__(self):
+                super().__init__()
+                self.calls = 0
+
+            async def execute(self, query, session, context=""):
+                self.calls += 1
+                yield "Gợi ý bánh Tiramisu."
+
+        consultant = StubConsultant()
+        order_agent = StubOrderAgent(consultant=consultant)
+        faq_agent = NamedAgent("FAQAgent")
+        payload = {
+            "actions": ["order", "consultant", "faq"],
+            "segments": [
+                {"intent": "order", "text": "Cho mình 1 Phin Sữa Đá size vừa"},
+                {"intent": "consultant", "text": "tư vấn thêm món bánh ăn kèm"},
+                {"intent": "faq", "text": "pass wifi là gì"},
+            ],
+        }
+        events = asyncio.run(
+            self.collect(
+                AgentOrchestrator(
+                    router=FakeRouter(payload),
+                    agents={"order": order_agent, "consultant": consultant, "faq": faq_agent},
+                ).stream("full query", "session-compound")
+            )
+        )
+        full_text = "".join(e["data"] for e in events if e["event"] == "message")
+        self.assertIn("Đã thêm 1x Phin Sữa Đá", full_text)
+        self.assertNotIn("Bạn muốn dùng thêm món gì nữa không, hay muốn thanh toán luôn", full_text)
+        self.assertEqual(consultant.calls, 1)
+        self.assertIn("Gợi ý bánh Tiramisu.", full_text)
+        self.assertIn("handled:pass wifi là gì", full_text)
+
     @staticmethod
     async def collect(stream):
         return [event async for event in stream]

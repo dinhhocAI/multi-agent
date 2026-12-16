@@ -66,7 +66,13 @@ class OrderService:
         "triramisu": "tiramisu",
     }
 
-    def apply(self, request: OrderRequest, session: SessionState, query: str = "") -> OrderResult:
+    def apply(
+        self,
+        request: OrderRequest,
+        session: SessionState,
+        query: str = "",
+        include_follow_up: bool = True,
+    ) -> OrderResult:
         logger.debug("OrderService.apply action=%s items=%s query=%r", request.action, [(it.item_name, it.size, it.quantity) for it in request.items], query)
         if request.action == OrderAction.CHECKOUT or (request.action == OrderAction.ADD and request.payment_method):
             result = self._checkout(request, session, query=query)
@@ -88,7 +94,7 @@ class OrderService:
                     "Hóa đơn hiện tại chỉ tính đúng các món có trong đơn hàng của bạn thôi ạ!\n\n"
                 )
             return OrderResult(result.action, result.total_vnd, dispute_clarification + result.message)
-        return self._post_process_result(request, session, result)
+        return self._post_process_result(request, session, result, include_follow_up=include_follow_up)
 
     def _combo_savings_hint(self, session: SessionState) -> str:
         """Suggest switching loose items to Combo Hứng Khởi / Combo Chuyện Trò when cheaper."""
@@ -140,7 +146,13 @@ class OrderService:
                     )
         return ""
 
-    def _post_process_result(self, request: OrderRequest, session: SessionState, result: OrderResult) -> OrderResult:
+    def _post_process_result(
+        self,
+        request: OrderRequest,
+        session: SessionState,
+        result: OrderResult,
+        include_follow_up: bool = True,
+    ) -> OrderResult:
         combo_hint = self._combo_savings_hint(session) if session.cart.items else ""
         if request.action == OrderAction.ADD and "Đã thêm" in result.message:
             if request.show_bill and session.cart.items:
@@ -159,7 +171,11 @@ class OrderService:
                     f"{combo_hint}"
                 )
                 return OrderResult(result.action, total, bill_msg)
-            follow_up = "\n\nBạn muốn dùng thêm món gì nữa không, hay muốn thanh toán luôn (Chuyển khoản QR / Tiền mặt / Quẹt thẻ) ạ?"
+            follow_up = (
+                "\n\nBạn muốn dùng thêm món gì nữa không, hay muốn thanh toán luôn (Chuyển khoản QR / Tiền mặt / Quẹt thẻ) ạ?"
+                if include_follow_up
+                else ""
+            )
             return OrderResult(result.action, result.total_vnd, result.message + combo_hint + follow_up)
         if request.action == OrderAction.REMOVE and request.show_bill and session.cart.items:
             details = "\n".join(
