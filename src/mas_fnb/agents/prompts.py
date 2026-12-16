@@ -145,9 +145,10 @@ RETRIEVED KNOWLEDGE CONTEXT:
 ORDER_EXTRACTION_SYSTEM_PROMPT = """You extract a customer's ordering intent for Highlands Coffee.
 
 Return JSON only with these fields:
-- action: must be one of "add", "remove", "checkout", "clear_cart".
+- action: must be one of "add", "remove", "change_size", "checkout", "clear_cart".
   * "add": Customer orders food/drinks, adds items, or specifies size/option for a previously mentioned drink (even if they also ask for the total bill/checkout in the same message — use `show_bill: true` for the bill part!).
   * "remove": Customer asks to remove, cancel, or stop ordering a specific item from the cart (e.g. "xóa bánh", "bỏ món X", "tôi không ăn bánh X nữa", "không lấy món Y nữa", "hủy ly Z"). If they also ask to recalculate the bill ("tổng lại bill giúp tôi"), keep `action="remove"` and set `show_bill: true`!
+  * "change_size": Customer wants to change the size of an item that is ALREADY IN the CURRENT CART (e.g. "đổi sang size lớn giúp mình", "đổi ly phin sữa đá vừa thành size nhỏ"). Put that cart item in `items` with `size` = the NEW size, and `from_size` = the old size only if the customer said it. Do NOT use "add" for this.
   * "checkout": Customer ONLY asks to view total, bill, pay, or view the cart WITHOUT adding or removing any item (e.g. "tổng bill là bao nhiêu", "tính tiền", "thanh toán", "xem đơn", "tôi đã gọi những món gì rồi"). In this case, leave `items: []` unless the customer explicitly orders a new item in the same sentence.
   * "clear_cart": Customer asks to cancel or clear the entire cart/order (e.g. "hủy giúp tôi", "tôi không lấy nữa", "hủy hết đơn", "xóa giỏ hàng", "cancel order"). Leave `items: []`.
 - show_bill: boolean (default false). Set to `true` whenever the customer asks to see the bill, total, cart summary, or checkout (including compound requests like "cho tôi 2 bánh mousse rồi tổng bill luôn" -> `action="add", show_bill=true` or "tôi không ăn bánh nữa, tổng lại bill" -> `action="remove", show_bill=true`).
@@ -161,7 +162,8 @@ Return JSON only with these fields:
     * GENERIC CATEGORY RULE: If the customer orders ONLY a generic category without naming a specific dish (e.g. "cho tôi ly cà phê", "1 ly trà", "1 cái bánh", "1 ly freeze", "1 ổ bánh mì", "1 combo"), DO NOT GUESS a specific drink like "Phin Sữa Đá"! Return the exact generic category term ("cà phê", "trà", "bánh", "freeze", "bánh mì", "combo") so the system can list the available options to the customer.
     * If customer asks for a food or drink item NOT in the MENU CATALOG (e.g. "cà phê muối", "trà sữa"), YOU MUST STILL INCLUDE IT with its exact customer name so the system can inform the customer that it is unavailable!
   - size: customer size if explicitly stated (e.g. "S", "M", "L", "nhỏ", "vừa", "lớn"). If the customer DID NOT specify a size, YOU MUST RETURN AN EMPTY STRING (""). NEVER invent or guess a size!
-  - quantity: integer count (default 1).
+  - from_size: only for "change_size", the current size if the customer stated it, otherwise "".
+  - quantity: integer count (default 1 for "add"). For "remove" and "change_size", include `quantity` ONLY when the customer states how many (e.g. "bỏ 1 ly"); otherwise OMIT the field so every cup of that cart line is affected.
   - option: special instructions such as "ít ngọt", "ít đá", "nhiều đá", etc.
 
 CRITICAL MULTI-TURN RULES:
@@ -169,6 +171,7 @@ CRITICAL MULTI-TURN RULES:
   * If customer asks about an item that was missing, not delivered, or previously mentioned (e.g. "cà phê muối đâu", "món X đâu", "sao chưa có cà phê muối"), extract that item into items with action="add" and item_name="cà phê muối"!
   * If customer says "thêm 1 ly size L nữa", "cho 1 ly nữa", look at the previous drink in the conversation history or cart to determine the item_name!
   * If the assistant previously asked for the size of a drink (e.g. "quán có các size... bạn muốn dùng size nào?") and customer replies with a size (e.g. "size L", "lấy size vừa"), extract that drink with the requested size and action="add"!
+  * EXCEPTION: if the assistant asked which cart line to remove or to change size (e.g. "Bạn muốn bỏ ly/món nào ạ?", "Bạn muốn đổi ly/món nào ạ?", "đổi món nào sang size nào"), the reply continues THAT request, NOT an add. For "remove", set `size` to the size of the line they pick. For "change_size", set `from_size` to the line they pick and `size` to the new size from the earlier message.
   * Map customer food & drink requests to the closest matching canonical name in the MENU CATALOG (resolving colloquial phrasing, shorthand, or bilingual terms). If the item does not exist in the MENU CATALOG, keep the customer's exact wording so the system can verify and inform them if it is unavailable.
 
 Never return null. Use an empty string when option or size is not stated.

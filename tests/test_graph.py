@@ -417,6 +417,7 @@ class TestIngestionAndDeduplication(unittest.TestCase):
         self.assertGreaterEqual(len(result.menu_items), 60)
         self.assertGreaterEqual(len(result.chunks), 200)
         self.assertGreater(len(result.entities), 0)
+        self.assertEqual(len(result.entities), len({e.id for e in result.entities}))
         self.assertGreater(len(result.relations), 300)
 
 

@@ -11,6 +11,7 @@ class OrderAction(StrEnum):
     REMOVE = "remove"
     CHECKOUT = "checkout"
     CLEAR_CART = "clear_cart"
+    CHANGE_SIZE = "change_size"
 
 
 class SizeCode(StrEnum):
@@ -24,6 +25,7 @@ class SizeCode(StrEnum):
 class RawOrderItem(BaseModel):
     item_name: str = Field(min_length=1)
     size: str = ""
+    from_size: str = ""
     quantity: int = Field(default=1, ge=1)
     option: str = ""
 
@@ -42,6 +44,7 @@ class RawOrderRequest(BaseModel):
 class OrderItemRequest(BaseModel):
     item_name: str = Field(min_length=1)
     size: SizeCode = SizeCode.NO_SIZE
+    from_size: SizeCode = SizeCode.NO_SIZE
     quantity: int = Field(default=1, ge=1)
     option: str = ""
 
@@ -90,6 +93,8 @@ class OrderNormalizer:
         "huy": OrderAction.CLEAR_CART,
         "huy don": OrderAction.CLEAR_CART,
         "cancel": OrderAction.CLEAR_CART,
+        "change size": OrderAction.CHANGE_SIZE,
+        "doi size": OrderAction.CHANGE_SIZE,
     }
 
     SIZE_ALIASES = {
@@ -125,8 +130,11 @@ class OrderNormalizer:
             OrderItemRequest(
                 item_name=item.item_name.strip(),
                 size=self._normalize_size(item.size),
-                quantity=item.quantity,
+                from_size=self._normalize_size(item.from_size),
                 option=item.option.strip(),
+                # Only pass a quantity the customer stated: remove/change_size treat
+                # a missing quantity as "the whole cart line".
+                **({"quantity": item.quantity} if "quantity" in item.model_fields_set else {}),
             )
             for item in raw.items
         ]

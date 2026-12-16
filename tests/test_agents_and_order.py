@@ -225,6 +225,38 @@ class OrderServiceTests(unittest.TestCase):
         self.service.apply(remove_request, self.session)
         self.assertEqual(self.session.cart.items, {})
 
+    def _order(self, action: str, **item) -> str:
+        raw = RawOrderRequest.model_validate({"action": action, "items": [{"item_name": "Phin Sữa Đá", **item}]})
+        return self.service.apply(OrderNormalizer().normalize(raw), self.session).message
+
+    def test_removing_one_cup_keeps_the_other(self) -> None:
+        self._order("add", size="M", quantity=2)
+        self._order("remove", size="M", quantity=1)
+        self.assertEqual(self.session.cart.items["Phin Sữa Đá_Vừa 12oz"].quantity, 1)
+
+    def test_removing_without_quantity_clears_the_line(self) -> None:
+        self._order("add", size="M", quantity=2)
+        self._order("remove", size="M")
+        self.assertEqual(self.session.cart.items, {})
+
+    def test_change_size_replaces_the_line_instead_of_adding(self) -> None:
+        self._order("add", size="M")
+        self._order("change_size", size="L")
+        self.assertEqual(list(self.session.cart.items), ["Phin Sữa Đá_Lớn 16oz"])
+        self.assertEqual(self.session.cart.get_total(), 45000)
+
+    def test_change_size_can_move_only_some_cups(self) -> None:
+        self._order("add", size="M", quantity=2)
+        self._order("change_size", size="L", from_size="M", quantity=1)
+        self.assertEqual(self.session.cart.get_total(), 39000 + 45000)
+
+    def test_change_size_asks_when_two_lines_could_match(self) -> None:
+        self._order("add", size="S")
+        self._order("add", size="M")
+        message = self._order("change_size", size="L")
+        self.assertIn("đổi ly/món nào", message)
+        self.assertEqual(self.session.cart.get_total(), 29000 + 39000)
+
     def test_cart_summary_contains_items_quantities_and_subtotals(self) -> None:
         self.service.apply(
             OrderRequest.model_validate(

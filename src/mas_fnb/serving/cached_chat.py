@@ -30,6 +30,7 @@ class TurnTrace:
             "route": lambda data: setattr(self, "route", data),
             "message": self.parts.append,
             "error": lambda _: setattr(self, "failed", True),
+            "tool_error": lambda _: setattr(self, "failed", True),
         }.get(event["event"], lambda _: None)(event["data"])
 
     @property

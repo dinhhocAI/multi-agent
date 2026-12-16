@@ -151,7 +151,7 @@ class IngestionResult:
             categories=self.categories + other.categories,
             menu_items=self.menu_items + other.menu_items,
             chunks=self.chunks + other.chunks,
-            entities=self.entities + other.entities,
+            entities=list({node.id: node for node in self.entities + other.entities}.values()),
             relations=self.relations + other.relations,
         )
 

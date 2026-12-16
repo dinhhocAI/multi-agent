@@ -41,7 +41,7 @@ flowchart TD
 
 ### 3. Four Specialized Sub-Agents (`src/mas_fnb/agents/`)
 - **`OrderAgent` (`order/agent.py`, `order/schema.py`, `order/service.py`)**:
-  - Extracts structured JSON (`RawOrderRequest`) via Gemini and normalizes actions (`ADD`, `REMOVE`, `CHECKOUT`, `CLEAR_CART`), sizes (`S`, `M`, `L`), and payment methods (`bank_transfer`, `cash`, `card`).
+  - Extracts structured JSON (`RawOrderRequest`) via Gemini and normalizes actions (`ADD`, `REMOVE`, `CHANGE_SIZE`, `CHECKOUT`, `CLEAR_CART`), sizes (`S`, `M`, `L`), and payment methods (`bank_transfer`, `cash`, `card`).
   - Executes deterministic cart state and VND pricing calculations outside the LLM in `OrderService`, supporting Vietnamese/English culinary aliases, size/generic-category clarification prompts, unavailable-item handling (explicitly 0 VND), and automatic combo-savings hints (`Combo Hứng Khởi`, `Combo Chuyện Trò`).
   - Generates dynamic VietQR payment instructions on `bank_transfer` checkout and delegates/compounds consultation requests to `ConsultantAgent` when needed.
 - **`ConsultantAgent` (`consultant.py`)**: Recommends drinks and food based on preferences, weather, or pairing needs, grounded in the full menu catalog (`consultant_catalog_context`) and `GraphRagRetriever`.
@@ -56,7 +56,7 @@ flowchart TD
   - `data/documents/`: 3 Markdown handbooks (`beverage_standards_and_flavor_guide.md`, `consultant_flavor_and_pairing_guide.md`, `highlands_store_operations_handbook.md`).
 - **Retrieval Pipeline (`GraphRagRetriever` + `HybridRetriever`)**:
   - Embeds queries and corpus nodes with Gemini `models/gemini-embedding-001` (persisted via `diskcache` in `.cache/embeddings`, with deterministic offline hashed-vector fallback when no API key is set).
-  - Expands vector hits along Knowledge Graph edges (`BELONGS_TO`, `NEXT`/`PREV`, `MENTIONS`), merges with BM25/lexical results, and optionally applies `BGEReranker` (`BAAI/bge-reranker-v2-m3` when `sentence-transformers` is installed, falling back to heuristic scoring otherwise).
+  - Expands vector hits along Knowledge Graph edges (`BELONGS_TO`, `NEXT`/`PREV`, `MENTIONS`), merges with lexical (keyword overlap) results, and optionally applies `BGEReranker` (`BAAI/bge-reranker-v2-m3` when `sentence-transformers` is installed, falling back to heuristic scoring otherwise).
   - Supports zero-DB `InMemoryGraphRepository` (`GRAPH_BACKEND=memory`, default) and optional Neo4j via `Neo4jGraphRepository` (`GRAPH_BACKEND=neo4j`).
 
 ### 5. Semantic Cache & SSE Streaming (`src/mas_fnb/serving/`)
@@ -99,7 +99,7 @@ mas-llm-fnb/
 │   ├── seed_graph.py               # CLI to seed In-Memory or Neo4j graph from CSV/docs
 │   ├── benchmark_latency.py        # TTFT, end-to-end latency & semantic cache benchmark
 │   └── augment_router_dataset.py   # LLM-assisted router training dataset generator
-├── tests/                          # Unit test suite (7 modules, 146 tests)
+├── tests/                          # Unit test suite (7 modules, 152 tests)
 └── docs/                           # Architecture notes, walkthroughs, latency reports, diagrams
 ```
 
@@ -192,7 +192,7 @@ Utility scripts in `scripts/`:
 - `scripts/benchmark_latency.py` — Benchmark TTFT, end-to-end latency, and `SemanticCache` performance.
 - `scripts/augment_router_dataset.py` — Synthesize and validate router training examples.
 
-Run the full unit test suite (7 modules, 146 tests):
+Run the full unit test suite (7 modules, 152 tests):
 
 **PowerShell:**
 ```powershell

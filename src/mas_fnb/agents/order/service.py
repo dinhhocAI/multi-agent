@@ -39,6 +39,7 @@ class OrderService:
             OrderAction.REMOVE: self._remove,
             OrderAction.CHECKOUT: self._checkout,
             OrderAction.CLEAR_CART: self._clear_cart,
+            OrderAction.CHANGE_SIZE: self._change_size,
         }
 
     CULINARY_SYNONYMS: dict[str, str] = {
@@ -177,13 +178,18 @@ class OrderService:
                 else ""
             )
             return OrderResult(result.action, result.total_vnd, result.message + combo_hint + follow_up)
-        if request.action == OrderAction.REMOVE and request.show_bill and session.cart.items:
+        if (
+            request.action in (OrderAction.REMOVE, OrderAction.CHANGE_SIZE)
+            and request.show_bill
+            and session.cart.items
+            and result.message.startswith("Đã ")
+        ):
             details = "\n".join(
                 f"- {item.quantity}x {item.name} ({item.size}): {item.get_subtotal():,} VND"
                 for item in session.cart.items.values()
             )
             total = session.cart.get_total()
-            prefix = result.message.partition(" Tổng cộng còn:")[0]
+            prefix = result.message.partition(" Tổng cộng")[0]
             bill_msg = (
                 f"{prefix}\n\n"
                 f"Chi tiết đơn hàng của bạn:\n{details}\n"
@@ -368,13 +374,97 @@ class OrderService:
         size_lines = "\n".join(f"- {s}: {p:,} VND" for s, p in sizes_info.items())
         return f"Dạ món {name} quán có các size:\n{size_lines}\nBạn muốn chọn size nào để mình lên đơn nhé ạ?"
 
+    @staticmethod
+    def _cart_lines(session: SessionState, item_name: str, matches: list[MenuItem], size: str) -> list[tuple]:
+        """(key, line) pairs matching the spoken name, else the menu names it resolves to."""
+
+        def _pick(names: list[str]) -> list[tuple]:
+            return [
+                (key, line)
+                for key, line in session.cart.items.items()
+                if any(name in line.name.casefold() for name in names)
+                and (not size or line.size.casefold() == size.casefold())
+            ]
+
+        return _pick([item_name.casefold()]) or _pick([m.item_name.casefold() for m in matches])
+
+    @staticmethod
+    def _which_line(request: OrderRequest, session: SessionState, lines: list[tuple]) -> OrderResult:
+        options = ", ".join(f"{line.quantity}x {line.name} ({line.size})" for _, line in lines)
+        return OrderResult(
+            request.action,
+            session.cart.get_total(),
+            f"Dạ trong giỏ đang có: {options}. Bạn muốn {'đổi' if request.action == OrderAction.CHANGE_SIZE else 'bỏ'} ly/món nào ạ?",
+        )
+
     def _remove(self, request: OrderRequest, session: SessionState) -> OrderResult:
+        planned = []
         for item in request.items:
             matches = self._resolve(item.item_name, item.size)
             size = matches[0].size * (item.size != SizeCode.NO_SIZE)
-            session.cart.remove_item(item.item_name, size)
+            lines = self._cart_lines(session, item.item_name, matches, size)
+            stated = "quantity" in item.model_fields_set
+            if stated and len(lines) > 1:
+                return self._which_line(request, session, lines)
+            planned += [(key, item.quantity if stated else None) for key, _ in lines]
+
+        for key, quantity in planned:
+            line = session.cart.items.get(key)
+            if line is None:
+                continue
+            if quantity is None or quantity >= line.quantity:
+                session.cart.items.pop(key)
+            else:
+                line.quantity -= quantity
         logger.info("OrderService._remove removed=%s | remaining_total=%d", [it.item_name for it in request.items], session.cart.get_total())
         return OrderResult(request.action, session.cart.get_total(), f"Đã xóa món khỏi đơn. Tổng cộng còn: {session.cart.get_total():,} VND.")
+
+    def _change_size(self, request: OrderRequest, session: SessionState) -> OrderResult:
+        total = session.cart.get_total()
+        if not request.items or any(item.size == SizeCode.NO_SIZE for item in request.items):
+            return OrderResult(request.action, total, "Dạ bạn muốn đổi món nào sang size nào (nhỏ/vừa/lớn) ạ?")
+
+        planned = []
+        for item in request.items:
+            target = self._resolve_single(item.item_name, item.size)
+            old_label = self.SIZE_LABELS.get(item.from_size, "")
+            lines = [
+                (key, line)
+                for key, line in session.cart.items.items()
+                if line.name == target.item_name
+                and line.size != target.size
+                and (not old_label or old_label in line.size.casefold())
+            ]
+            if not lines:
+                return OrderResult(
+                    request.action,
+                    total,
+                    f"Dạ trong giỏ chưa có {target.item_name} nào cần đổi sang size {target.size} ạ.",
+                )
+            if len(lines) > 1:
+                return self._which_line(request, session, lines)
+            planned.append((item, lines[0][0], target))
+
+        changed = []
+        for item, key, target in planned:
+            line = session.cart.items.get(key)
+            if line is None:
+                continue
+            quantity = min(item.quantity, line.quantity) if "quantity" in item.model_fields_set else line.quantity
+            if quantity == line.quantity:
+                session.cart.items.pop(key)
+            else:
+                line.quantity -= quantity
+            session.cart.add_item(
+                name=target.item_name,
+                size=target.size,
+                price=target.price_vnd,
+                quantity=quantity,
+                note=item.option or line.note,
+            )
+            changed.append(f"{quantity}x {target.item_name} sang size {target.size}")
+        total = session.cart.get_total()
+        return OrderResult(request.action, total, f"Đã đổi {', '.join(changed)}. Tổng cộng: {total:,} VND.")
 
     def _resolve(
         self,

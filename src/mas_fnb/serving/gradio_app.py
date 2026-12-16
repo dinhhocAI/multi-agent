@@ -24,18 +24,18 @@ TOOL_METADATA = {
         "title": "Hybrid Graph-RAG Retriever",
         "icon": "🕸️",
         "input": "Truy vấn tiện ích cửa hàng, chính sách hoặc sở thích ẩm thực",
-        "output": "Tri thức thực tế (Ground-truth facts) từ Graph & BM25",
+        "output": "Tri thức thực tế (Ground-truth facts) từ Graph & tìm kiếm từ khóa",
     },
     "gemini.generate_content": {
         "title": "Gemini LLM Generation",
         "icon": "✨",
         "input": "System Prompt + Ngữ cảnh nghiệp vụ + Lịch sử hội thoại",
-        "output": "Nội dung phản hồi tự nhiên theo phong cách phục vụ F&B",
+        "output": "Kết quả từ Gemini: câu trả lời, hoặc dữ liệu đơn hàng (JSON) với OrderAgent",
     },
     "order_service": {
         "title": "Order State Engine",
         "icon": "🛒",
-        "input": "Cấu trúc OrderRequest (Action: add/remove/checkout)",
+        "input": "Cấu trúc OrderRequest (Action: add/remove/change_size/checkout)",
         "output": "Cập nhật giỏ hàng, xác thực size, tổng tiền hóa đơn (VND)",
     },
 }

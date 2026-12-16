@@ -11,6 +11,7 @@ from mas_fnb.agents.faq import FAQAgent
 from mas_fnb.graph.embedding import EmbeddingService
 from mas_fnb.memory.session_store import SessionState
 from mas_fnb.serving.api import app, lifespan
+from mas_fnb.serving.cached_chat import TurnTrace
 from mas_fnb.serving.clause_streamer import ClauseStreamBuffer
 from mas_fnb.serving.gradio_app import BackendClient, create_chatbot, stream_message
 from mas_fnb.serving.semantic_cache import SemanticCache
@@ -112,6 +113,14 @@ class TestClauseStreamBuffer(unittest.TestCase):
                 clauses_emitted.append(chunk.clause)
         self.assertEqual(len(clauses_emitted), 1)
         self.assertEqual(clauses_emitted[0], "Cảm ơn quý khách")
+
+
+class TestFailedAnswersAreNotCached(unittest.TestCase):
+    def test_tool_error_marks_the_turn_uncacheable(self) -> None:
+        trace = TurnTrace()
+        for event, data in (("route", "faq"), ("tool_error", "gemini.generate_content"), ("message", "Xin lỗi")):
+            trace.observe({"event": event, "data": data})
+        self.assertFalse(trace.cacheable)
 
 
 class TestSemanticCache(unittest.TestCase):
